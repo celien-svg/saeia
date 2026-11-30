@@ -41,6 +41,8 @@ class OllamaVLM(BaseModelEndpoint):
         image_after: str | Path | bytes,
         system: str | None = None,
         options: Mapping[str, Any] | None = None,
+        format: str | Mapping[str, Any] | None = None,
+        keep_alive: str | int | None = None,
     ) -> OllamaGenerateResult:
         """Compare deux images avec Ollama sans bloquer la boucle asyncio."""
         # Convertit les images en bytes.
@@ -68,6 +70,12 @@ class OllamaVLM(BaseModelEndpoint):
         # Ajoute les options avancées si fournies.
         if options is not None:
             body["options"] = dict(options)
+        # "json" ou un schéma JSON : Ollama contraint alors la sortie du modèle.
+        if format is not None:
+            body["format"] = format if isinstance(format, str) else dict(format)
+        # Durée pendant laquelle Ollama garde le modèle chargé en mémoire.
+        if keep_alive is not None:
+            body["keep_alive"] = keep_alive
 
         payload = await self._post("/api/generate", body)
 

@@ -118,21 +118,28 @@ directement sur les photos après.
 
 ## Prompt et validation
 
-La consigne est dans [prompt.md](src/suivi_pret/ollama_client/prompt.md).
-Elle est lue à l'import du module : exécuter `docker compose restart app`
-après modification.
-`{zone}` est remplacé par la zone analysée. Les accolades littérales de
-l'exemple JSON doivent rester doublées (`{{` et `}}`), car le code utilise
-`str.format()`. Les images sont envoyées dans l'ordre avant, puis après.
+La consigne fixe est dans [prompt.md](src/suivi_pret/ollama_client/prompt.md)
+et elle est envoyée comme prompt `system`. Elle est lue à l'import du module :
+exécuter `docker compose restart app` après modification. Le fichier n'est
+plus passé à `str.format()`, les accolades s'écrivent donc normalement.
+La partie variable (la zone analysée) est envoyée dans `prompt`. Les images
+sont envoyées dans l'ordre avant, puis après.
+
+La sortie est contrainte par un schéma JSON (paramètre `format` d'Ollama),
+avec `temperature: 0`. Si la réponse est quand même invalide, le modèle est
+relancé une fois avec la raison du rejet.
 
 La réponse doit être un objet contenant uniquement une liste `zones`.
-Chaque anomalie contient `element`, `anomalie`, `gravite` et `bbox`.
-Les gravités acceptées sont `aucune`, `legere`, `marquee` et `importante`.
-Une réponse invalide produit un message d'erreur pour la zone.
+Chaque anomalie contient `observation`, `element`, `anomalie`, `gravite`,
+`confiance` et `bbox`. Les gravités acceptées sont `legere`, `marquee` et
+`importante`. Les bbox sont demandées en coordonnées relatives de 0 à 1000,
+puis converties en pixels de la photo après. Les détections dont la
+`confiance` est inférieure à 0,5 sont écartées.
+Une réponse encore invalide après la relance produit un message d'erreur pour
+la zone.
 
 Le contrôle des boîtes englobantes vérifie quatre coordonnées numériques,
-finies, non négatives, ordonnées et comprises dans les dimensions réelles de
-l'image analysée.
+finies, ordonnées et comprises entre 0 et 1000.
 
 La validation humaine propose trois décisions exclusives : accepter une
 dégradation, modifier son type ou sa gravité, ou ignorer un faux positif.

@@ -13,16 +13,84 @@ from ..storage.base import Storage
 from .base import OllamaConnectionError, OllamaResponseError
 from .vlm import OllamaVLM
 
-PROMPT_TEMPLATE = (Path(__file__).with_name("prompt.md")).read_text(encoding="utf-8")
+# Consigne fixe envoyée en "system" : identique pour toutes les zones.
+SYSTEM_PROMPT = (Path(__file__).with_name("prompt.md")).read_text(encoding="utf-8")
 
-GRAVITES_AUTORISEES = {"aucune", "legere", "marquee", "importante"}
-CHAMPS_ZONE_ATTENDUS = {"element", "anomalie", "gravite", "bbox"}
+# Partie variable envoyée en "prompt" pour chaque zone.
+PROMPT_UTILISATEUR = (
+    "Zone analysée : {zone}.\n"
+    "Image 1 = AVANT le prêt, image 2 = APRÈS restitution.\n"
+    "Liste les dégradations nouvelles visibles sur l'image 2."
+)
+PROMPT_RELANCE = (
+    "\n\nTa réponse précédente était invalide ({erreur}). "
+    "Réponds de nouveau en respectant strictement le format JSON demandé."
+)
+
+# Les bbox sont demandées en coordonnées relatives 0-1000 (format natif de
+# Qwen3-VL), puis converties en pixels de l'image après.
+ECHELLE_BBOX = 1000
+# Les détections dont la confiance est sous ce seuil sont écartées du rapport.
+SEUIL_CONFIANCE = 0.5
+# Nombre total d'appels au VLM pour une zone si le JSON reçu est invalide.
+NB_TENTATIVES = 2
+
+GRAVITES_AUTORISEES = {"legere", "marquee", "importante"}
+CHAMPS_ZONE_ATTENDUS = {
+    "observation", "element", "anomalie", "gravite", "confiance", "bbox",
+}
+
+# Schéma transmis à Ollama (paramètre "format") pour contraindre la sortie.
+# L'ordre des propriétés force le modèle à décrire avant de localiser.
+SCHEMA_REPONSE: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "zones": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "observation": {"type": "string"},
+                    "element": {"type": "string"},
+                    "anomalie": {"type": "string"},
+                    "gravite": {
+                        "type": "string",
+                        "enum": sorted(GRAVITES_AUTORISEES),
+                    },
+                    "confiance": {"type": "number", "minimum": 0, "maximum": 1},
+                    "bbox": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": ECHELLE_BBOX,
+                        },
+                        "minItems": 4,
+                        "maxItems": 4,
+                    },
+                },
+                "required": [
+                    "observation", "element", "anomalie",
+                    "gravite", "confiance", "bbox",
+                ],
+            },
+        },
+    },
+    "required": ["zones"],
+}
+
+# Température nulle : résultats reproductibles. num_predict borne la durée.
+OPTIONS_VLM: dict[str, Any] = {"temperature": 0, "num_predict": 1024}
+# Garde le modèle en mémoire entre deux analyses pour éviter son rechargement.
+KEEP_ALIVE = "30m"
 
 
 class ZoneDetection(TypedDict):
+    observation: str
     element: str
     anomalie: str
     gravite: str
+    confiance: float
     bbox: list[int | float]
 
 
@@ -52,10 +120,19 @@ def _refuser_constante_json(valeur: str) -> None:
     raise ValueError(f"constante JSON non standard : {valeur}")
 
 
-def valider_reponse_json(
-    reponse: str, *, largeur_image: int, hauteur_image: int,
-) -> ReponseVLM:
-    """Parse et valide strictement la réponse JSON produite par le VLM."""
+def _est_nombre(valeur: Any) -> bool:
+    return (
+        not isinstance(valeur, bool)
+        and isinstance(valeur, (int, float))
+        and math.isfinite(valeur)
+    )
+
+
+def valider_reponse_json(reponse: str) -> ReponseVLM:
+    """Parse et valide strictement la réponse JSON produite par le VLM.
+
+    Les bbox sont attendues en coordonnées relatives (0 à ECHELLE_BBOX).
+    """
     try:
         donnees = json.loads(reponse, parse_constant=_refuser_constante_json)
     except (json.JSONDecodeError, ValueError) as exc:
@@ -69,35 +146,48 @@ def valider_reponse_json(
     for index, zone in enumerate(donnees["zones"]):
         if not isinstance(zone, dict) or set(zone) != CHAMPS_ZONE_ATTENDUS:
             raise ValueError(
-                f"la zone {index} doit contenir exactement : "
-                "element, anomalie, gravite et bbox"
+                f"la zone {index} doit contenir exactement : observation, "
+                "element, anomalie, gravite, confiance et bbox"
             )
-        if not isinstance(zone["element"], str) or not isinstance(zone["anomalie"], str):
+        if not all(
+            isinstance(zone[champ], str)
+            for champ in ("observation", "element", "anomalie")
+        ):
             raise ValueError(f"les champs texte de la zone {index} sont invalides")
         if zone["gravite"] not in GRAVITES_AUTORISEES:
             raise ValueError(f"gravité inconnue pour la zone {index}")
+        if not _est_nombre(zone["confiance"]) or not 0 <= zone["confiance"] <= 1:
+            raise ValueError(f"la confiance de la zone {index} doit être entre 0 et 1")
 
         bbox = zone["bbox"]
         if (
             not isinstance(bbox, list)
             or len(bbox) != 4
-            or any(isinstance(coord, bool) or not isinstance(coord, (int, float)) for coord in bbox)
-            or any(
-                not math.isfinite(coord) or coord < 0
-                for coord in bbox
-            )
-            or bbox[0] > largeur_image
-            or bbox[2] > largeur_image
-            or bbox[1] > hauteur_image
-            or bbox[3] > hauteur_image
+            or not all(_est_nombre(coord) for coord in bbox)
+            or any(coord < 0 or coord > ECHELLE_BBOX for coord in bbox)
             or bbox[0] > bbox[2]
             or bbox[1] > bbox[3]
         ):
             raise ValueError(
-                f"la bbox de la zone {index} doit contenir quatre coordonnées valides"
+                f"la bbox de la zone {index} doit contenir quatre coordonnées "
+                f"valides entre 0 et {ECHELLE_BBOX}"
             )
 
     return cast(ReponseVLM, donnees)
+
+
+def convertir_bbox(
+    bbox: list[int | float], largeur_image: int, hauteur_image: int,
+) -> list[int]:
+    """Convertit une bbox relative (0-ECHELLE_BBOX) en pixels de l'image."""
+    x_min, y_min, x_max, y_max = bbox
+    return [
+        round(x_min * largeur_image / ECHELLE_BBOX),
+        round(y_min * hauteur_image / ECHELLE_BBOX),
+        round(x_max * largeur_image / ECHELLE_BBOX),
+        round(y_max * hauteur_image / ECHELLE_BBOX),
+    ]
+
 
 def construire_categories(
     photos: list[dict[str, Any]],
@@ -134,50 +224,78 @@ async def analyser_categorie(
     with Image.open(BytesIO(after_photo["image_data"])) as image:
         largeur_image, hauteur_image = image.size
 
-    try:
-        result = await client.compare_images(
-            model=model,
-            prompt=PROMPT_TEMPLATE.format(
-                zone=zone,
-                largeur=largeur_image,
-                hauteur=hauteur_image,
-            ),
-            image_before=before_photo["image_data"],
-            image_after=after_photo["image_data"],
-        )
-    except (OllamaConnectionError, OllamaResponseError) as exc:
-        print(f"  Erreur pour la zone '{zone}' : {exc}")
-        return {"zone": zone, "error": str(exc), "zones": []}
+    prompt = PROMPT_UTILISATEUR.format(zone=zone)
+    resultats = []
+    erreur_json: ValueError | None = None
+    parsed: ReponseVLM | None = None
+    for _ in range(NB_TENTATIVES):
+        try:
+            result = await client.compare_images(
+                model=model,
+                prompt=prompt,
+                system=SYSTEM_PROMPT,
+                image_before=before_photo["image_data"],
+                image_after=after_photo["image_data"],
+                format=SCHEMA_REPONSE,
+                options=OPTIONS_VLM,
+                keep_alive=KEEP_ALIVE,
+            )
+        except (OllamaConnectionError, OllamaResponseError) as exc:
+            print(f"  Erreur pour la zone '{zone}' : {exc}")
+            return {"zone": zone, "error": str(exc), "zones": []}
+
+        resultats.append(result)
+        try:
+            parsed = valider_reponse_json(result.response)
+            break
+        except ValueError as exc:
+            print(f"  JSON invalide pour la zone '{zone}' : {result.response!r}")
+            erreur_json = exc
+            # Relance avec la raison du rejet pour que le modèle se corrige.
+            prompt = PROMPT_UTILISATEUR.format(zone=zone) + PROMPT_RELANCE.format(
+                erreur=exc,
+            )
+
+    def sommer(attribut: str) -> int | None:
+        valeurs = [
+            valeur
+            for resultat in resultats
+            if isinstance((valeur := getattr(resultat, attribut, None)), int)
+        ]
+        return sum(valeurs) if valeurs else None
 
     metriques = {
-        "jetons_entree": result.prompt_eval_count,
-        "jetons_generes": result.eval_count,
-        "duree_generation_ns": result.eval_duration,
-        "duree_totale_ns": result.total_duration,
+        "jetons_entree": sommer("prompt_eval_count"),
+        "jetons_generes": sommer("eval_count"),
+        "duree_generation_ns": sommer("eval_duration"),
+        "duree_totale_ns": sommer("total_duration"),
     }
 
-    try:
-        parsed = valider_reponse_json(
-            result.response,
-            largeur_image=largeur_image,
-            hauteur_image=hauteur_image,
-        )
-    except ValueError as exc:
-        print(f"  JSON invalide pour la zone '{zone}' : {result.response!r}")
+    if parsed is None:
         return {
             "zone": zone,
             "zone_analysee": zone,
-            "error": str(exc),
+            "error": str(erreur_json),
             "zones": [],
             "metriques": metriques,
         }
 
+    zones_retenues = []
+    for detection in parsed["zones"]:
+        if detection["confiance"] < SEUIL_CONFIANCE:
+            continue
+        detection["bbox"] = convertir_bbox(
+            detection["bbox"], largeur_image, hauteur_image,
+        )
+        zones_retenues.append(detection)
+
+    parsed["zones"] = zones_retenues
     parsed["zone_analysee"] = zone
     parsed["metriques"] = metriques
-    if parsed.get("zones"):
+    if zones_retenues:
         image_annotee = affichage_defaut(
             after_photo["image_data"],
-            parsed["zones"],
+            zones_retenues,
         )
         await asyncio.to_thread(
             storage.enregistrer_image_annotee,
@@ -209,6 +327,7 @@ def conversion_texte(categorie: dict) -> str:
             f"- Élément : {z.get('element', 'inconnu')}, "
             f"Anomalie : {z.get('anomalie', 'inconnue')}, "
             f"Gravité : {z.get('gravite', 'inconnue')}, "
+            f"Confiance : {z.get('confiance', 'inconnue')}, "
             f"BBox : {z.get('bbox', [])}\n"
         )
     return texte.strip()

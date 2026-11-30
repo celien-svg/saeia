@@ -553,7 +553,7 @@ Les principaux composants comportent une documentation in-code (docstrings) norm
 - `SuiviPretService.ajouter_photos_analyse(materiel_id, photos)` :
   Insère ou remplace les clichés de restitution associés au matériel avec le discriminateur `est_avant = FALSE`.
 - `valider_reponse_json(reponse: str) -> dict` :
-  Valide rigoureusement le JSON émis par Ollama (présence de `zones`, conformité des `bbox` positives et ordonnées, contrôle des libellés de gravité).
+  Valide rigoureusement le JSON émis par Ollama (présence de `zones`, champs `observation` et `confiance` entre 0 et 1, `bbox` ordonnées et comprises entre 0 et 1000, contrôle des libellés de gravité). Les bbox sont ensuite converties en pixels par `convertir_bbox()`.
 - `OllamaVLM.compare_images(model, prompt, image_before, image_after) -> OllamaGenerateResult` :
   Encode les clichés en base64, envoie la requête JSON à l'API Ollama et
   retourne le résultat textuel de comparaison.
