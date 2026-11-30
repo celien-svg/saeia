@@ -69,7 +69,7 @@ Fonctionnalités et travaux techniques réalisés :
 - Mise à jour de l'image d'exemple de l'écran.
 - Ajout du [portail documentaire](../README.md), du
   [guide technique](../documentation_technique.md), du
-  [guide utilisateur](../documentation_utilisateur.md), du
+  [guide utilisateur](../utilisateur/index.md), du
   [document qualité](../qualite_developpement.md) et de cinq captures dans
   `docs/img/`.
 - Ajout d'un workflow GitHub Actions pour construire et publier le guide

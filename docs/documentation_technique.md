@@ -287,14 +287,14 @@ Le projet suit une **architecture en couches** étanche et modulaire :
 ### 3.2 Patrons de conception (Design Patterns) mis en œuvre
 
 1. **Repository / Data Access Object (DAO)** :
-   - Encapsulation des accès à la base de données dans [`PostgresStorage`](file:///c:/cours/BUT3/saeia/src/suivi_pret/storage/postgres.py) via l'interface abstraite [`Storage`](file:///c:/cours/BUT3/saeia/src/suivi_pret/storage/base.py).
+   - Encapsulation des accès à la base de données dans [`PostgresStorage`](../src/suivi_pret/storage/postgres.py) via l'interface abstraite [`Storage`](../src/suivi_pret/storage/base.py).
    - *Bénéfice :* Le service métier ignore la nature du stockage sous-jacent (PostgreSQL, SQLite, mémoire).
 2. **Inversion de dépendance (Dependency Injection)** :
    - Le constructeur de `SuiviPretService` reçoit une instance concrète de `Storage` : `service = SuiviPretService(PostgresStorage())`.
    - *Bénéfice :* Permet d'injecter un double de stockage lors de l'exécution
      des tests unitaires sans nécessiter de serveur PostgreSQL actif.
 3. **Adapter / Wrapper Pattern** :
-   - [`OllamaVLM`](file:///c:/cours/BUT3/saeia/src/suivi_pret/ollama_client/vlm.py)
+   - [`OllamaVLM`](../src/suivi_pret/ollama_client/vlm.py)
      adapte l'endpoint de génération d'Ollama en une interface Python typée
      renvoyant `OllamaGenerateResult`.
 4. **Data Normalization & DTO** :
@@ -380,7 +380,7 @@ Dans l'interface utilisateur Gradio :
 
 ### 5.1 Construction de l'image Docker
 
-Le fichier [`docker/Dockerfile`](file:///c:/cours/BUT3/saeia/docker/Dockerfile) implémente la construction de l'image applicative :
+Le fichier [`docker/Dockerfile`](../docker/Dockerfile) implémente la construction de l'image applicative :
 
 Le conteneur lance `lancer_application()` depuis
 `src.suivi_pret.ui_gradio`. Le fichier Dockerfile utilise `python:3.12-slim`,
@@ -396,7 +396,7 @@ bufferisés.
 
 ### 5.2 Pipeline d'intégration continue (GitHub Actions)
 
-Le fichier [`.github/workflows/ci.yml`](file:///c:/cours/BUT3/saeia/.github/workflows/ci.yml) automatise les vérifications qualité à chaque `push` et `pull_request` :
+Le fichier [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) automatise les vérifications qualité à chaque `push` et `pull_request` :
 
 ```yaml
 name: CI
@@ -455,7 +455,7 @@ La configuration est centralisée dans le fichier `.env` (dérivé de `.env.exam
 
 ### 6.2 Orchestration Docker Compose
 
-Le fichier [`docker-compose.yml`](file:///c:/cours/BUT3/saeia/docker-compose.yml) définit l'infrastructure :
+Le fichier [`docker-compose.yml`](../docker-compose.yml) définit l'infrastructure :
 
 ```yaml
 services:

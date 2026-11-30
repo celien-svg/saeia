@@ -8,7 +8,7 @@ comparaison d'images par un modèle de vision Ollama.
 | Document | Contenu |
 | --- | --- |
 | [Documentation technique](./documentation_technique.md) | Architecture, base de données, installation, exploitation et API interne |
-| [Documentation utilisateur](./documentation_utilisateur.md) | Utilisation de l'interface Gradio et procédure avant/après |
+| [Documentation utilisateur](./utilisateur/index.md) | Utilisation de l'interface Gradio et procédure avant/après (publiée sur Read the Docs via `mkdocs.yml`) |
 | [Qualité de développement](./qualite_developpement.md) | Qualité logicielle, tests unitaires, validation JSON et scénarios BDD |
 | [Suivi sprint 0](./monitoring/sprint-00.md) | Mise en place du socle du projet |
 | [Suivi sprint 1](./monitoring/sprint-01.md) | Photos de restitution et comparaison IA |
@@ -21,10 +21,14 @@ comparaison d'images par un modèle de vision Ollama.
 1. Créer un ordinateur et ses photos de référence.
 2. Consulter, modifier ou supprimer sa fiche.
 3. Ajouter les photos prises lors de la restitution.
-4. Comparer les paires avant/après disponibles avec Ollama.
-5. Consulter les anomalies, les photos annotées et l'historique des rapports.
+4. Comparer les paires avant/après disponibles avec Ollama ; le rapport et
+   les photos comparées sont archivés automatiquement, et une analyse
+   complète fait des photos après les nouvelles photos de référence.
+5. Consulter les anomalies, les photos annotées et l'historique des rapports,
+   y compris les photos utilisées pour chaque rapport.
 6. Modifier le rapport avant de l'enregistrer comme rapport humain.
-7. Ajouter une décision humaine à un rapport enregistré.
+7. Afficher, dans l'historique, les décisions humaines enregistrées en base
+   pour un rapport.
 
 ## Démarrage rapide
 
