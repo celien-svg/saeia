@@ -16,8 +16,20 @@
 
 ??? question "L'IA a-t-elle toujours raison ?"
     Non. Un reflet, une poussière ou un changement d'angle peut produire un
-    faux positif. Comparez les photos vous-même et utilisez la validation
-    humaine pour conserver la décision réellement retenue.
+    faux positif. Comparez les photos vous-même, puis corrigez le rapport et
+    cliquez sur **Enregistrer le rapport** pour conserver la décision
+    réellement retenue. Voir
+    [Corriger le rapport](utilisation/historique.md#corriger-le-rapport-validation-humaine).
+
+??? question "Pourquoi les photos avant ont-elles changé après une analyse ?"
+    Après une analyse complète, les photos après deviennent les nouvelles
+    photos de référence pour le prochain prêt. Les anciennes photos restent
+    consultables dans l'historique, via **Photos d'un rapport précédent**.
+    Une analyse partielle ne modifie pas les photos de référence.
+
+??? question "Le message « Aucune entité disponible » s'affiche"
+    Aucune entité propriétaire n'est encore enregistrée. Demandez à
+    l'administrateur d'en ajouter une avant d'enregistrer un ordinateur.
 
 ??? question "Comment conserver les photos existantes lors d'une modification ?"
     Laissez les champs photo vides dans le formulaire de modification. Seules

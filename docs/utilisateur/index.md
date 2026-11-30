@@ -24,6 +24,7 @@ flowchart LR
 | Ajouter un ordinateur au parc | [Ajouter un ordinateur](utilisation/ajouter-ordinateur.md) |
 | Enregistrer un retour de prêt | [Enregistrer une restitution](utilisation/restitution.md) |
 | Interpréter un rapport d'analyse | [Lancer et lire une analyse](utilisation/analyse.md) |
+| Corriger un rapport ou revoir l'historique | [Corriger le rapport et consulter l'historique](utilisation/historique.md) |
 | Obtenir des comparaisons fiables | [Prendre de bonnes photos](bonnes-photos.md) |
 | Résoudre un problème | [FAQ et dépannage](faq.md) |
 

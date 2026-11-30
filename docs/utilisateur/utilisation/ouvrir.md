@@ -3,11 +3,15 @@
 1. Ouvrez Chrome, Firefox ou Edge.
 2. Saisissez l'adresse de l'application fournie par votre administrateur
    (par défaut `http://localhost:7860`).
-3. Cliquez sur **Voir la liste des ordinateurs**.
+3. La **liste des ordinateurs** s'affiche directement.
 
 <figure markdown="span">
-  ![Page d'accueil](../img/accueil.png)
-  <figcaption>La page d'accueil permet d'accéder à la liste des ordinateurs.</figcaption>
+  ![Liste des ordinateurs](../img/liste_ordi.png)
+  <figcaption>L'application s'ouvre sur la liste des ordinateurs du parc.</figcaption>
 </figure>
+
+!!! tip "Retrouver ce guide"
+    Le lien **Documentation utilisateur**, en bas de chaque page de
+    l'application, ouvre ce guide.
 
 **Étape suivante :** [Consulter le parc](consulter-parc.md)

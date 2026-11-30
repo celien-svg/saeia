@@ -14,16 +14,21 @@ comparaison d'images par un modèle de vision Ollama.
 | [Suivi sprint 1](./monitoring/sprint-01.md) | Photos de restitution et comparaison IA |
 | [Suivi sprint 2](./monitoring/sprint-02.md) | Rapports, validations humaines et fiabilisation |
 | [Suivi sprint 3](./monitoring/sprint-03.md) | Ergonomie et démonstration |
+| [Suivi sprint 4](./monitoring/sprint-04.md) | Consultation, correction des rapports, responsive et documentation |
 
 ## Parcours fonctionnel actuel
 
 1. Créer un ordinateur et ses photos de référence.
 2. Consulter, modifier ou supprimer sa fiche.
 3. Ajouter les photos prises lors de la restitution.
-4. Comparer les paires avant/après disponibles avec Ollama.
-5. Consulter les anomalies, les photos annotées et l'historique des rapports.
+4. Comparer les paires avant/après disponibles avec Ollama ; le rapport et
+   les photos comparées sont archivés automatiquement, et une analyse
+   complète fait des photos après les nouvelles photos de référence.
+5. Consulter les anomalies, les photos annotées et l'historique des rapports,
+   y compris les photos utilisées pour chaque rapport.
 6. Modifier le rapport avant de l'enregistrer comme rapport humain.
-7. Ajouter une décision humaine à un rapport enregistré.
+7. Afficher, dans l'historique, les décisions humaines enregistrées en base
+   pour un rapport.
 
 ## Démarrage rapide
 

@@ -134,9 +134,12 @@ Le contrôle des boîtes englobantes vérifie quatre coordonnées numériques,
 finies, non négatives, ordonnées et comprises dans les dimensions réelles de
 l'image analysée.
 
-La validation humaine propose trois décisions exclusives : accepter une
-dégradation, modifier son type ou sa gravité, ou ignorer un faux positif.
-Une remarque peut être ajoutée à chaque décision. Les validations sont stockées
+Le modèle de validation humaine prévoit trois décisions exclusives : accepter
+une dégradation, modifier son type ou sa gravité, ou ignorer un faux positif.
+Une remarque peut être ajoutée à chaque décision. Dans l'interface actuelle,
+le gestionnaire corrige le texte du rapport puis l'enregistre comme rapport
+`humain` ; les décisions déjà présentes en base sont affichées dans
+l'historique. Les validations sont stockées
 dans `validations_humaines`, liée au rapport IA par `id_rapport`.
 
 ## Lancement avec Docker Compose
