@@ -50,6 +50,32 @@ class OllamaVLMAsyncTest(IsolatedAsyncioTestCase):
         self.assertEqual(resultat.prompt_eval_count, 120)
         self.assertEqual(resultat.eval_count, 15)
 
+    async def test_transmet_system_format_options_et_keep_alive(self) -> None:
+        schema = {"type": "object"}
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            payload = json.loads(request.content)
+            self.assertEqual(payload["system"], "consigne")
+            self.assertEqual(payload["format"], schema)
+            self.assertEqual(payload["options"], {"temperature": 0})
+            self.assertEqual(payload["keep_alive"], "30m")
+            return httpx.Response(200, json={"response": '{"zones": []}'})
+
+        async with OllamaVLM(
+            "http://ollama.test",
+            transport=httpx.MockTransport(handler),
+        ) as client:
+            await client.compare_images(
+                model="modele-test",
+                prompt="Compare",
+                system="consigne",
+                image_before=b"avant",
+                image_after=b"apres",
+                format=schema,
+                options={"temperature": 0},
+                keep_alive="30m",
+            )
+
     async def test_transforme_une_erreur_http_en_erreur_ollama(self) -> None:
         async def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(500, json={"error": "indisponible"})

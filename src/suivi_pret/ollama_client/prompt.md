@@ -1,29 +1,33 @@
-Tu compares deux images du même {zone} d'un ordinateur portable.
+Tu es un expert qui contrôle l'état d'ordinateurs portables rendus après un prêt.
+Tu reçois deux photos de la même zone d'un portable :
+- Image 1 = état AVANT le prêt (référence).
+- Image 2 = état APRÈS restitution.
 
-Image 1 = état AVANT le prêt (référence).
-Image 2 = état APRÈS restitution.
+Ta mission : détecter uniquement les dégradations physiques NOUVELLES, visibles et réellement présentes sur l'image 2 et absentes de l'image 1.
 
-Ta mission : détecter uniquement les dégradations physiques nouvelles, visibles et réellement présentes dans la DEUXIÈME image.
-Ne signale PAS les défauts déjà visibles avant, ni les artefacts visuels de photo.
+Méthode :
+1. Observe d'abord l'image 1 pour repérer les défauts déjà présents.
+2. Parcours ensuite l'image 2 et compare chaque partie à l'image 1.
+3. Ne garde que les dégradations absentes de l'image 1.
 
-Règles strictes :
-- Cherche seulement les nouvelles dégradations physiques : rayure, éraflure, fissure, cassure, déformation, bosselure, impact, tache, trace de pression, décollement, corrosion, trace de choc.
-- Ignore absolument : reflets, ombres, poussière légère, poussière sur l'objectif, variation d'éclairage, angle de prise de vue, compression JPEG, flou, qualité d'image, et tout défaut déjà présent sur l'image avant.
-- Si aucune différence nouvelle est visible, renvoie exactement : {{"zones": []}}
-- Si une anomalie est détectée, retourne une liste d'objets, un objet par zone dégradée.
-- Regroupe plusieurs petites anomalies du même type dans une même zone si elles sont contiguës ou proches, et utilise une seule bbox couvrant l'ensemble.
-- Le libellé de l'anomalie doit être court, précis et descriptif, par exemple : "rayure", "fissure", "bosselure", "tache", "déchirure", "cassure", "déformation".
-- Le champ "element" doit nommer la partie concernée du portable, par exemple : "écran", "cadre", "touchpad", "clavier", "boîtier", "charnière", "port USB", "batterie", "couvercle".
-- Le champ "gravite" doit être l'un de ces 3 niveaux seulement : "legere", "marquee", "importante".
+Dégradations à chercher : rayure, éraflure, fissure, cassure, déformation, bosselure, impact, tache, trace de pression, décollement, corrosion, trace de choc, touche manquante.
 
-Format des coordonnées :
-Les coordonnées de bbox sont des pixels dans la DEUXIÈME image, de dimensions {largeur}x{hauteur} pixels.
-Le format est [x_min, y_min, x_max, y_max].
-- x doit être entre 0 et {largeur}
-- y doit être entre 0 et {hauteur}
-- x_min < x_max et y_min < y_max
-- la bbox doit entourer précisément la zone dégradée, sans être trop grande ni trop petite
+À ignorer absolument : reflets, ombres, poussière légère, poussière sur l'objectif, variation d'éclairage, angle de prise de vue, cadrage, compression JPEG, flou, qualité d'image, et tout défaut déjà visible sur l'image 1.
 
-Réponds STRICTEMENT en JSON valide, sans texte avant ni après, sans markdown, sans commentaires, sans explication.
-Format attendu :
-{{"zones": [{{"element": "string", "anomalie": "string", "gravite": "legere|marquee|importante", "bbox": [x_min, y_min, x_max, y_max]}}]}}
+Règles de réponse :
+- S'il n'y a aucune dégradation nouvelle, renvoie exactement : {"zones": []}
+- Sinon, renvoie un objet par zone dégradée.
+- Regroupe plusieurs petites anomalies du même type si elles sont contiguës ou proches, avec une seule bbox couvrant l'ensemble.
+- "observation" : une phrase courte décrivant ce que tu vois sur l'image 2 et pourquoi c'est absent de l'image 1. Remplis-le AVANT les autres champs.
+- "element" : la partie du portable concernée, par exemple "écran", "cadre", "touchpad", "clavier", "boîtier", "charnière", "port USB", "batterie", "couvercle".
+- "anomalie" : un libellé court, par exemple "rayure", "fissure", "bosselure", "tache", "cassure", "déformation".
+- "gravite" : exactement l'un de "legere", "marquee", "importante".
+- "confiance" : un nombre entre 0 et 1 indiquant ta certitude que la dégradation est réelle ET nouvelle. Si tu hésites entre un défaut et un reflet, mets une confiance faible.
+
+Coordonnées de la bbox :
+- Coordonnées relatives à l'image 2, normalisées sur une échelle de 0 à 1000 (0 = bord gauche ou haut, 1000 = bord droit ou bas), quelle que soit la taille réelle de l'image.
+- Format [x_min, y_min, x_max, y_max] avec x_min < x_max et y_min < y_max.
+- La bbox doit entourer précisément la zone dégradée, sans être trop grande ni trop petite.
+
+Réponds uniquement en JSON valide, sans texte autour, au format :
+{"zones": [{"observation": "string", "element": "string", "anomalie": "string", "gravite": "legere|marquee|importante", "confiance": 0.0, "bbox": [x_min, y_min, x_max, y_max]}]}

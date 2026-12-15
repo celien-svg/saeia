@@ -193,12 +193,14 @@ class AnalyseStockageTest(IsolatedAsyncioTestCase):
         client.compare_images = AsyncMock(return_value=SimpleNamespace(
             response=json.dumps({"zones": [
                 {
-                    "element": "ecran", "anomalie": "rayure",
-                    "gravite": "legere", "bbox": [1, 1, 5, 5],
+                    "observation": "rayure", "element": "ecran",
+                    "anomalie": "rayure", "gravite": "legere",
+                    "confiance": 0.9, "bbox": [100, 100, 500, 500],
                 },
                 {
-                    "element": "coque", "anomalie": "choc",
-                    "gravite": "marquee", "bbox": [6, 6, 9, 9],
+                    "observation": "choc", "element": "coque",
+                    "anomalie": "choc", "gravite": "marquee",
+                    "confiance": 0.8, "bbox": [600, 600, 900, 900],
                 },
             ]}),
             prompt_eval_count=None,
